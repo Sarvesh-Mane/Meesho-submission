@@ -1,0 +1,70 @@
+version: '3'
+services:
+  redis:
+    image: redis:alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+
+  viability-service:
+    build: 
+      context: ./backend/viability-service
+      dockerfile: Dockerfile
+    ports:
+      - "8001:8000"
+    environment:
+      - REDIS_HOST=redis
+      - MODEL_PATH=/app/models/viability_model.pkl
+    volumes:
+      - ./models/viability_model:/app/models
+    depends_on:
+      - redis
+
+  roi-service:
+    build: 
+      context: ./backend/roi-service
+      dockerfile: Dockerfile
+    ports:
+      - "8002:8000"
+    environment:
+      - REDIS_HOST=redis
+      - MODEL_PATH=/app/models/roi_model.pkl
+    volumes:
+      - ./models/roi_model:/app/models
+    depends_on:
+      - redis
+
+  frontend:
+    build: 
+      context: ./frontend/seller-panel-components
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      - REACT_APP_API_BASE_URL=http://localhost:3000
+    depends_on:
+      - viability-service
+      - roi-service
+    volumes:
+      - ./frontend/seller-panel-components:/app
+      - /app/node_modules
+
+  mlflow:
+    image: python:3.9-slim
+    ports:
+      - "5000:5000"
+    environment:
+      - MLFLOW_BACKEND_STORE_URI=sqlite:///mlflow.db
+      - MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts
+    volumes:
+      - mlflow_data:/mlflow
+    command: >
+      sh -c "pip install mlflow && 
+             export MLFLOW_BACKEND_STORE_URI=sqlite:///mlflow.db && 
+             export MLFLOW_DEFAULT_ARTIFACT_ROOT=/mlflow/artifacts && 
+             mlflow server --host 0.0.0.0 --port 5000"
+
+volumes:
+  redis_data:
+  mlflow_data:

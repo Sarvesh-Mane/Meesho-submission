@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>API Connectivity Test</title>
+    <style>
+        .error { color: red; }
+        .success { color: green; }
+        pre { background: #f5f5f5; padding: 10px; }
+    </style>
+</head>
+<body>
+    <h1>API Connectivity Test</h1>
+    <div>
+        <h2>Viability Service Test</h2>
+        <button onclick="testViability()">Test Viability Service Health</button>
+        <pre id="viabilityResult"></pre>
+    </div>
+    <div>
+        <h2>ROI Service Test</h2>
+        <button onclick="testROI()">Test ROI Service Health</button>
+        <pre id="roiResult"></pre>
+    </div>
+
+    <script>
+        async function testViability() {
+            const resultEl = document.getElementById('viabilityResult');
+            try {
+                resultEl.textContent = 'Testing...';
+                const response = await fetch('/api/viability/health');
+                const result = await response.text();
+                resultEl.className = response.ok ? 'success' : 'error';
+                resultEl.textContent = `Status: ${response.status}\nResponse: ${result}`;
+            } catch (err) {
+                resultEl.className = 'error';
+                resultEl.textContent = `Error: ${err.message}\nMake sure the service is running on port 8001`;
+            }
+        }
+
+        async function testROI() {
+            const resultEl = document.getElementById('roiResult');
+            try {
+                resultEl.textContent = 'Testing...';
+                const response = await fetch('/api/roi/health');
+                const result = await response.text();
+                resultEl.className = response.ok ? 'success' : 'error';
+                resultEl.textContent = `Status: ${response.status}\nResponse: ${result}`;
+            } catch (err) {
+                resultEl.className = 'error';
+                resultEl.textContent = `Error: ${err.message}\nMake sure the service is running on port 8002`;
+            }
+        }
+    </script>
+</body>
+</html>

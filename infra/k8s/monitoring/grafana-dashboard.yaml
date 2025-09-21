@@ -1,0 +1,208 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: seller-intelligence-dashboard
+  namespace: monitoring
+data:
+  dashboard.json: |
+    {
+      "dashboard": {
+        "id": null,
+        "title": "Seller Intelligence Suite - Service Metrics",
+        "tags": ["seller-intelligence", "microservices"],
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "API Request Rate",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{service=~\"viability-service|roi-service\"}[5m])",
+                "legendFormat": "{{service}} - {{method}} {{endpoint}}"
+              }
+            ],
+            "yAxes": [
+              {
+                "label": "Requests/sec"
+              }
+            ],
+            "xAxes": [
+              {
+                "type": "time"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "title": "API Response Time",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{service=~\"viability-service|roi-service\"}[5m]))",
+                "legendFormat": "{{service}} - 95th percentile"
+              },
+              {
+                "expr": "histogram_quantile(0.50, rate(http_request_duration_seconds_bucket{service=~\"viability-service|roi-service\"}[5m]))",
+                "legendFormat": "{{service}} - 50th percentile"
+              }
+            ],
+            "yAxes": [
+              {
+                "label": "Response Time (seconds)"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "title": "Error Rate",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(http_requests_total{service=~\"viability-service|roi-service\",status=~\"5..\"}[5m])",
+                "legendFormat": "{{service}} - 5xx errors"
+              },
+              {
+                "expr": "rate(http_requests_total{service=~\"viability-service|roi-service\",status=~\"4..\"}[5m])",
+                "legendFormat": "{{service}} - 4xx errors"
+              }
+            ],
+            "yAxes": [
+              {
+                "label": "Errors/sec"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "title": "Pod Resource Usage",
+            "type": "graph",
+            "targets": [
+              {
+                "expr": "rate(container_cpu_usage_seconds_total{pod=~\"viability-service-.*|roi-service-.*\"}[5m])",
+                "legendFormat": "{{pod}} - CPU"
+              },
+              {
+                "expr": "container_memory_usage_bytes{pod=~\"viability-service-.*|roi-service-.*\"}",
+                "legendFormat": "{{pod}} - Memory"
+              }
+            ],
+            "yAxes": [
+              {
+                "label": "Usage"
+              }
+            ]
+          },
+          {
+            "id": 5,
+            "title": "Model Prediction Metrics",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "sum(rate(viability_predictions_total[5m]))",
+                "legendFormat": "Viability Predictions/min"
+              },
+              {
+                "expr": "sum(rate(roi_predictions_total[5m]))",
+                "legendFormat": "ROI Predictions/min"
+              }
+            ]
+          },
+          {
+            "id": 6,
+            "title": "Redis Cache Hit Rate",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "redis_keyspace_hits_total / (redis_keyspace_hits_total + redis_keyspace_misses_total) * 100",
+                "legendFormat": "Cache Hit Rate %"
+              }
+            ]
+          }
+        ],
+        "time": {
+          "from": "now-1h",
+          "to": "now"
+        },
+        "refresh": "30s"
+      }
+    }
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: business-metrics-dashboard
+  namespace: monitoring
+data:
+  dashboard.json: |
+    {
+      "dashboard": {
+        "id": null,
+        "title": "Seller Intelligence Suite - Business Metrics",
+        "tags": ["seller-intelligence", "business"],
+        "timezone": "browser",
+        "panels": [
+          {
+            "id": 1,
+            "title": "Viability Score Distribution",
+            "type": "histogram",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.50, viability_score_bucket)",
+                "legendFormat": "50th percentile"
+              },
+              {
+                "expr": "histogram_quantile(0.90, viability_score_bucket)",
+                "legendFormat": "90th percentile"
+              },
+              {
+                "expr": "histogram_quantile(0.95, viability_score_bucket)",
+                "legendFormat": "95th percentile"
+              }
+            ]
+          },
+          {
+            "id": 2,
+            "title": "ROI Prediction Distribution",
+            "type": "histogram",
+            "targets": [
+              {
+                "expr": "histogram_quantile(0.50, roi_prediction_bucket)",
+                "legendFormat": "50th percentile"
+              },
+              {
+                "expr": "histogram_quantile(0.90, roi_prediction_bucket)",
+                "legendFormat": "90th percentile"
+              }
+            ]
+          },
+          {
+            "id": 3,
+            "title": "Seller Adoption Rate",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "count(unique(seller_id))",
+                "legendFormat": "Active Sellers"
+              }
+            ]
+          },
+          {
+            "id": 4,
+            "title": "Average Catalog Quality Score",
+            "type": "stat",
+            "targets": [
+              {
+                "expr": "avg(viability_score)",
+                "legendFormat": "Avg Viability Score"
+              }
+            ]
+          }
+        ],
+        "time": {
+          "from": "now-24h",
+          "to": "now"
+        },
+        "refresh": "1m"
+      }
+    }
